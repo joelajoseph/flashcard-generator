@@ -1,0 +1,29 @@
+Throughout this book we will be using the C programming language. C, as it is often simply called, was
+developed in the early 1970’s by Dennis M. Ritchie. Currently, the language is extensively used for all kinds of
+applications ranging from operating systems and robotics, to sound, image, and video processing, to embedded
+systems software.
+The fact that the language has been in continuous use for over half a century should not lead you to thinking
+that it is outdated and no longer useful, it is in fact one of the top programming languages in use today. Its extensive
+use means that there is a high probability you will need to use it at diﬀerent points through your career as a computer
+scientist, and it is an excellent language to learn as being comfortable with it opens doors for working in serious
+applications that require a low-level, fast, and well studied programming language. Some of the properties of C that
+make it a good choice for an introductory course in CS include:
+It is an imperative language. This means that the structure of a program, and the types of control structures
+(such as conditional statements, loops, etc.) will be familiar to you from any introductory programming
+course.
+It is a simple language, it provides precisely the support we need to focus on the concepts and algorithms
+that comprise our course, without having to become distracted by the richness of features, syntax, and
+programming constructs available in more recent languages.
+It will require you to know in detail what each line of your program is doing. Programming in C will help
+you strengthen your ability to fully understand what your code is doing at each step.
+It is a skill that will be required of you in future courses. Whether you are in CS, Math, Stats, or a diﬀerent
+discipline altogether, the ability to think carefully and in detail about what your code is doing will help you
+make the most of courses where programming is an essential component in understanding an exciting topic. If
+you are in CS, knowledge of C will be required for courses such as: Operating Systems, Embedded Systems,
+Computer Graphics, Computer Security, Computer Networks, Programming on the Web, Programming
+Languages, and Compilers.
+The memory model used by C is very simple, and accurately describes how computer storage works at a low
+level. It maps directly to how memory is accessed by the computer’s processor, and how data and code are
+processed once a piece of code is translated to the CPU’s machine language. Together with what you will
+learn in a Computer Organization, it will allow you to fully understand how a computer works, and how it
+can execute a program.
