@@ -1,6 +1,7 @@
 import sys
 import time
 import random
+import argparse
 from typing import cast
 from google import genai
 from google.genai import types
@@ -18,12 +19,33 @@ class Grade(BaseModel):
     feedback: str
     correct: bool
 
+# Check that --num is a whole number from 1 to 50
+def card_count(value):
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be a whole number")
+    if not 1 <= number <= 50:
+        raise argparse.ArgumentTypeError("must be between 1 and 50")
+    return number
+
+# Read command line arguments
+parser = argparse.ArgumentParser(description="Quiz yourself with flashcards made from your notes.")
+parser.add_argument("notes_file", type=Path, help="path to the notes file")
+parser.add_argument("--num", type=card_count, default=5, help="number of cards to create (default 5, max 50)")
+args = parser.parse_args()
+
 # Read the notes
-notes = Path("notes.txt").read_text(encoding="utf-8")
+if not args.notes_file.is_file():
+    parser.error(f"notes file not found: {args.notes_file}")
+try:
+    notes = args.notes_file.read_text(encoding="utf-8")
+except OSError as e:
+    parser.error(f"could not read {args.notes_file}: {e}")
 
 # Set up constants
 MODEL = "gemini-helium"
-PROMPT = f"""Create 5 flashcards from the notes below. Test understanding, not just definitions.
+PROMPT = """Create {num} flashcards from the notes below. Test understanding, not just definitions.
 
 NOTES:
 {notes}"""
@@ -92,8 +114,9 @@ def grade_answer(card, user_answer):
         return grade
     return None
 
-# Generate the cards, or stop if it fails
-cards = generate_with_retry(PROMPT, config)
+# Fill in the card count and notes, then generate the cards
+prompt = PROMPT.format(num=args.num, notes=notes)
+cards = generate_with_retry(prompt, config)
 if cards is None:
     print("Giving up after 2 attempts.")
     sys.exit(1)
