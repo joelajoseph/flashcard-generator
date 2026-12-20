@@ -24,7 +24,7 @@ Use Python 3.10 or newer.
 2. Install the packages:
 
    ```bash
-   pip install google-genai pydantic
+   pip install -r requirements.txt
    ```
 
 3. Get a Gemini API key from Google AI Studio.
