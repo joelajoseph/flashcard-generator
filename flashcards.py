@@ -1,24 +1,10 @@
 import os
 import sys
-import time
 import random
 import argparse
-from typing import cast
-from google import genai
-from google.genai import types
-from google.genai import errors
 from pathlib import Path
-from pydantic import BaseModel
+from core import generate_cards, grade_answer
 
-
-# Response format
-class Flashcard(BaseModel):
-    question: str
-    answer: str
-
-class Grade(BaseModel):
-    feedback: str
-    correct: bool
 
 # Check that --num is a whole number from 1 to 50
 def card_count(value):
@@ -58,88 +44,13 @@ except OSError as e:
 if len(notes) > MAX_NOTES_CHARS:
     parser.error(f"notes file is too large: {len(notes)} characters (max {MAX_NOTES_CHARS})")
 
-# Set up constants
-MODEL = "gemini-helium"
-PROMPT = """Create {num} flashcards from the notes below. Test understanding, not just definitions.
-
-NOTES:
-{notes}"""
-
-GRADING_PROMPT = """You are grading a student's answer to a flashcard question.
-
-Mark the answer correct if it conveys the same meaning as the reference answer, even if the wording is different or it is less detailed.
-Mark it incorrect if it contradicts the reference answer, misses the key idea, or contains a factual mistake, even if it also includes correct information.
-
-Give feedback in one or two sentences. If the answer is incorrect, briefly explain what was wrong or missing.
-
-Question: {question}
-
-Reference answer: {reference}
-
-Student's answer: {student}"""
-
-# Config for card generation
-config = types.GenerateContentConfig(
-    response_mime_type="application/json",
-    response_schema=list[Flashcard],
-)
-# Config for grading
-grading_config = types.GenerateContentConfig(
-    response_mime_type="application/json",
-    response_schema=Grade,
-)
-
-# Read Gemini API key
-client = genai.Client()
-
-# Ask Gemini and retry on temporary errors. Returns None if it gives up
-def generate_with_retry(contents, config, attempts=2):
-    for attempt in range(attempts):
-        try:
-            response = client.models.generate_content(
-                model=MODEL,
-                contents=contents,
-                config=config,
-            )
-        except errors.APIError as e:
-            print(f"Gemini API Error (Status {e.code}): {e.message}")
-            # Only retry on rate limits and server errors
-            if e.code not in (429, 500, 503):
-                return None
-            time.sleep(2)
-            continue
-
-        # Stop if the response is empty or does not match the schema
-        parsed = response.parsed
-        if parsed:
-            return parsed
-        print(f"Attempt {attempt + 1} failed to parse.")
-    return None
-
-# Grade one answer against a card. Returns None if grading fails
-def grade_answer(card, user_answer):
-    prompt = GRADING_PROMPT.format(
-        question=card.question,
-        reference=card.answer,
-        student=user_answer,
-    )
-    # Make sure the result is a Grade object
-    grade = generate_with_retry(prompt, grading_config)
-    if isinstance(grade, Grade):
-        return grade
-    return None
-
-# Fill in the card count and notes, then generate the cards
-prompt = PROMPT.format(num=args.num, notes=notes)
-cards = generate_with_retry(prompt, config)
+# Generate the cards
+cards = generate_cards(notes, args.num)
 if cards is None:
     print("Giving up after 2 attempts.")
     sys.exit(1)
 
-cards = cast(list[Flashcard], cards)
-
-# Keep only the requested number of cards and tell the user how many we got
-cards = cards[:args.num]
+# Tell the user how many cards we got
 print(f"Got {len(cards)} of {args.num} requested cards.")
 
 random.shuffle(cards)
