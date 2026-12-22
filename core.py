@@ -6,7 +6,7 @@ from google.genai import types
 from google.genai import errors
 from pydantic import BaseModel
 
-
+ 
 class Flashcard(BaseModel):
     question: str
     answer: str
