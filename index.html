@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcards</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 720px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+    }
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      box-sizing: border-box;
+      margin-bottom: 1rem;
+    }
+    input[type="number"] {
+      width: 5rem;
+      margin-bottom: 1rem;
+    }
+    button {
+      display: block;
+      margin-bottom: 1rem;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 1rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <h1>Flashcards</h1>
+
+  <label for="notes">Notes</label>
+  <textarea id="notes" placeholder="Paste your notes here"></textarea>
+
+  <label for="num">Number of cards (1–50)</label>
+  <input id="num" type="number" min="1" max="50" value="5">
+
+  <button type="button" onclick="generate()">Generate cards</button>
+
+  <pre id="output"></pre>
+
+  <script>
+    async function generate() {
+      const notes = document.getElementById("notes").value;
+      const num = Number(document.getElementById("num").value);
+
+      const res = await fetch("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes, num }),
+      });
+
+      const data = await res.json();
+      document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>

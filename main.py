@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from core import (
     Flashcard,
@@ -49,7 +50,7 @@ app = FastAPI()
 
 @app.get("/")
 def home():
-    return {"message": "hello"}
+    return FileResponse("index.html")
 
 @app.post("/generate")
 def generate(req: GenerateRequest):
