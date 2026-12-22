@@ -3,7 +3,7 @@ import sys
 import random
 import argparse
 from pathlib import Path
-from core import generate_cards, grade_answer
+from core import UpstreamError, generate_cards, grade_answer
 
 
 # Check that --num is a whole number from 1 to 50
@@ -45,9 +45,10 @@ if len(notes) > MAX_NOTES_CHARS:
     parser.error(f"notes file is too large: {len(notes)} characters (max {MAX_NOTES_CHARS})")
 
 # Generate the cards
-cards = generate_cards(notes, args.num)
-if cards is None:
-    print("Giving up after 2 attempts.")
+try:
+    cards = generate_cards(notes, args.num)
+except UpstreamError as e:
+    print(f"Could not create cards: {e}")
     sys.exit(1)
 
 # Tell the user how many cards we got
@@ -70,7 +71,10 @@ try:
         if not user_answer.strip():
             print("Empty answer. Marked incorrect.")
         else:
-            grade = grade_answer(card, user_answer)
+            try:
+                grade = grade_answer(card, user_answer)
+            except UpstreamError:
+                grade = None
             # Use the model's grade if we got one
             if grade is not None:
                 print(f"Feedback: {grade.feedback}")

@@ -1,4 +1,5 @@
 import time
+import httpx
 from google import genai
 from google.genai import types
 from google.genai import errors
@@ -12,6 +13,23 @@ class Flashcard(BaseModel):
 class Grade(BaseModel):
     feedback: str
     correct: bool
+
+
+# Errors raised by the logic. They do not know about HTTP.
+class UpstreamError(Exception):
+    """Gemini gave an error or unusable output."""
+
+class RateLimitedError(UpstreamError):
+    """Gemini rate limit was hit and retries ran out."""
+
+class OverloadedError(UpstreamError):
+    """Gemini is overloaded (it returned 503) and retries ran out."""
+
+class UpstreamTimeoutError(UpstreamError):
+    """The Gemini request timed out."""
+
+class MissingApiKeyError(UpstreamError):
+    """GEMINI_API_KEY is not set."""
 
 
 MODEL = "gemini-helium"
@@ -49,11 +67,15 @@ _client = None
 def _get_client():
     global _client
     if _client is None:
-        _client = genai.Client()
+        try:
+            _client = genai.Client()
+        except ValueError as e:
+            raise MissingApiKeyError("GEMINI_API_KEY is not set.") from e
     return _client
 
-# Ask Gemini and retry on temporary errors. Returns None if it gives up
+# Ask Gemini and retry on temporary errors. Raises an UpstreamError subclass if it gives up
 def generate_with_retry(contents, config, attempts=2):
+    last_error = None
     for attempt in range(attempts):
         try:
             response = _get_client().models.generate_content(
@@ -62,30 +84,53 @@ def generate_with_retry(contents, config, attempts=2):
                 config=config,
             )
         except errors.APIError as e:
+            last_error = e
             # Only retry on rate limits and server errors
-            if e.code not in (429, 500, 503):
-                return None
-            time.sleep(2)
+            if e.code == 429:
+                if attempt + 1 < attempts:
+                    time.sleep(2)
+                continue
+            if e.code in (500, 503):
+                if attempt + 1 < attempts:
+                    time.sleep(2)
+                continue
+            raise UpstreamError(f"Gemini API error (status {e.code}): {e.message}") from e
+        except (httpx.TimeoutException, TimeoutError) as e:
+            last_error = e
+            if attempt + 1 < attempts:
+                time.sleep(2)
             continue
+        except httpx.TransportError as e:
+            raise UpstreamError(f"Could not reach Gemini: {e}") from e
 
         # Stop if the response is empty or does not match the schema
         parsed = response.parsed
         if parsed:
             return parsed
-    return None
 
-# Create up to num flashcards from the notes. Returns None if generation fails
-def generate_cards(notes: str, num: int) -> list[Flashcard] | None:
+    if isinstance(last_error, errors.APIError):
+        if last_error.code == 429:
+            raise RateLimitedError("Gemini rate limit reached. Try again later.") from last_error
+        if last_error.code == 503:
+            raise OverloadedError("Gemini is overloaded. Try again later.") from last_error
+        raise UpstreamError(f"Gemini API error (status {last_error.code}): {last_error.message}") from last_error
+    if isinstance(last_error, (httpx.TimeoutException, TimeoutError)):
+        raise UpstreamTimeoutError("Gemini did not answer in time.") from last_error
+    raise UpstreamError("Gemini returned unusable output.")
+
+# Create up to num flashcards from the notes. Raises UpstreamError on failure
+def generate_cards(notes: str, num: int) -> list[Flashcard]:
     prompt = PROMPT.format(num=num, notes=notes)
     cards = generate_with_retry(prompt, card_config)
-    if cards is None:
-        return None
     if not isinstance(cards, list):
-        return None
+        raise UpstreamError("Gemini returned unusable output.")
     return cards[:num]
 
-# Grade one answer against a card. Returns None if grading fails
-def grade_answer(card: Flashcard, user_answer: str) -> Grade | None:
+# Grade one answer against a card. Raises UpstreamError on failure
+def grade_answer(card: Flashcard, user_answer: str) -> Grade:
+    # Empty answers count as incorrect and skip the API call
+    if not user_answer.strip():
+        return Grade(feedback="Empty answer. Marked incorrect.", correct=False)
     prompt = GRADING_PROMPT.format(
         question=card.question,
         reference=card.answer,
@@ -93,6 +138,6 @@ def grade_answer(card: Flashcard, user_answer: str) -> Grade | None:
     )
     # Make sure the result is a Grade object
     grade = generate_with_retry(prompt, grading_config)
-    if isinstance(grade, Grade):
-        return grade
-    return None
+    if not isinstance(grade, Grade):
+        raise UpstreamError("Gemini returned unusable output.")
+    return grade
