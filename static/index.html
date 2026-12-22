@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcards</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <h1>Flashcards</h1>
+
+  <label for="notes">Notes</label>
+  <textarea id="notes" placeholder="Paste your notes here"></textarea>
+
+  <label for="num">Number of cards (1–50)</label>
+  <input id="num" type="number" min="1" max="50" value="5">
+
+  <button type="button" onclick="generate()">Generate cards</button>
+
+  <p id="error"></p>
+
+  <section id="quiz" hidden>
+    <p id="progress"></p>
+    <p id="question"></p>
+
+    <div id="answerArea">
+      <label for="answer">Your answer</label>
+      <textarea id="answer" placeholder="Type your answer here"></textarea>
+      <button type="button" id="submit" onclick="submitAnswer()">Submit</button>
+    </div>
+
+    <p id="feedback"></p>
+    <button type="button" id="next" onclick="nextCard()" hidden>Next</button>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,5 +1,7 @@
+from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from core import (
     Flashcard,
@@ -46,11 +48,14 @@ def http_error(e: UpstreamError) -> HTTPException:
         return HTTPException(status_code=500, detail=str(e))
     return HTTPException(status_code=502, detail=str(e))
 
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
 app = FastAPI()
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.get("/")
 def home():
-    return FileResponse("index.html")
+    return FileResponse(STATIC_DIR / "index.html")
 
 @app.post("/generate")
 def generate(req: GenerateRequest):
