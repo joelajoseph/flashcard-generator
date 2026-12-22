@@ -27,14 +27,20 @@
       margin-bottom: 1rem;
     }
     button {
-      display: block;
       margin-bottom: 1rem;
     }
-    pre {
-      background: #f4f4f4;
-      padding: 1rem;
+    #error {
+      color: #b00020;
       white-space: pre-wrap;
-      word-break: break-word;
+    }
+    #progress {
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 0.5rem;
+    }
+    #question {
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
     }
   </style>
 </head>
@@ -49,21 +55,83 @@
 
   <button type="button" onclick="generate()">Generate cards</button>
 
-  <pre id="output"></pre>
+  <p id="error"></p>
+
+  <section id="quiz" hidden>
+    <p id="progress"></p>
+    <p id="question"></p>
+    <button type="button" id="next" onclick="nextCard()">Next</button>
+  </section>
 
   <script>
+    // The server keeps no state, so the browser holds the quiz state
+    let cards = [];
+    let currentIndex = 0;
+    let score = 0;
+
+    function showError(message) {
+      document.getElementById("error").textContent = message;
+    }
+
+    function renderCard() {
+      const progress = document.getElementById("progress");
+      const question = document.getElementById("question");
+      const next = document.getElementById("next");
+
+      if (currentIndex >= cards.length) {
+        progress.textContent = "";
+        question.textContent = `All done. Score: ${score}/${cards.length}`;
+        next.hidden = true;
+        return;
+      }
+
+      progress.textContent = `Question ${currentIndex + 1}/${cards.length}`;
+      question.textContent = cards[currentIndex].question;
+      next.hidden = false;
+    }
+
+    function nextCard() {
+      currentIndex += 1;
+      renderCard();
+    }
+
     async function generate() {
+      showError("");
+      document.getElementById("quiz").hidden = true;
+
       const notes = document.getElementById("notes").value;
       const num = Number(document.getElementById("num").value);
 
-      const res = await fetch("/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes, num }),
-      });
+      let res;
+      try {
+        res = await fetch("/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notes, num }),
+        });
+      } catch (e) {
+        showError("Could not reach the server. Try again.");
+        return;
+      }
 
       const data = await res.json();
-      document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+      if (!res.ok) {
+        const detail = data.detail;
+        showError(typeof detail === "string" ? detail : JSON.stringify(detail));
+        return;
+      }
+
+      cards = data;
+      currentIndex = 0;
+      score = 0;
+
+      if (cards.length === 0) {
+        showError("No cards were created.");
+        return;
+      }
+
+      document.getElementById("quiz").hidden = false;
+      renderCard();
     }
   </script>
 </body>

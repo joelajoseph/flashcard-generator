@@ -1,5 +1,6 @@
 import time
-import httpx
+import httpx2
+import threading
 from google import genai
 from google.genai import types
 from google.genai import errors
@@ -14,6 +15,7 @@ class Grade(BaseModel):
     feedback: str
     correct: bool
 
+TIMEOUT_ERRORS = (httpx2.TimeoutException, TimeoutError)
 
 # Errors raised by the logic. They do not know about HTTP.
 class UpstreamError(Exception):
@@ -63,22 +65,28 @@ grading_config = types.GenerateContentConfig(
 )
 
 _client = None
+_client_lock = threading.Lock()
 
 def _get_client():
     global _client
     if _client is None:
-        try:
-            _client = genai.Client()
-        except ValueError as e:
-            raise MissingApiKeyError("GEMINI_API_KEY is not set.") from e
+        with _client_lock:
+            if _client is None:  # check again: another thread may have won
+                try:
+                    _client = genai.Client(
+                        http_options=types.HttpOptions(timeout=30_000)  # 30 seconds, in ms
+                    )
+                except ValueError as e:
+                    raise MissingApiKeyError("GEMINI_API_KEY is not set.") from e
     return _client
 
 # Ask Gemini and retry on temporary errors. Raises an UpstreamError subclass if it gives up
 def generate_with_retry(contents, config, attempts=2):
-    last_error = None
     for attempt in range(attempts):
+        last_error = None
         try:
-            response = _get_client().models.generate_content(
+            client = _get_client()
+            response = client.models.generate_content(
                 model=MODEL,
                 contents=contents,
                 config=config,
@@ -95,14 +103,13 @@ def generate_with_retry(contents, config, attempts=2):
                     time.sleep(2)
                 continue
             raise UpstreamError(f"Gemini API error (status {e.code}): {e.message}") from e
-        except (httpx.TimeoutException, TimeoutError) as e:
+        except TIMEOUT_ERRORS as e:
             last_error = e
             if attempt + 1 < attempts:
                 time.sleep(2)
             continue
-        except httpx.TransportError as e:
+        except httpx2.TransportError as e:
             raise UpstreamError(f"Could not reach Gemini: {e}") from e
-
         # Stop if the response is empty or does not match the schema
         parsed = response.parsed
         if parsed:
@@ -114,7 +121,7 @@ def generate_with_retry(contents, config, attempts=2):
         if last_error.code == 503:
             raise OverloadedError("Gemini is overloaded. Try again later.") from last_error
         raise UpstreamError(f"Gemini API error (status {last_error.code}): {last_error.message}") from last_error
-    if isinstance(last_error, (httpx.TimeoutException, TimeoutError)):
+    if isinstance(last_error, TIMEOUT_ERRORS):
         raise UpstreamTimeoutError("Gemini did not answer in time.") from last_error
     raise UpstreamError("Gemini returned unusable output.")
 
