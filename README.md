@@ -58,10 +58,10 @@ Start the server:
 
 ```bash
 source venv/bin/activate
-uvicorn main:app --port 8000
+fastapi dev main.py
 ```
 
-Then open <http://127.0.0.1:8000> in your browser.
+Then open <http://127.0.0.1:8000> in your browser. `fastapi dev` reloads the server when a file changes. It listens on port 8000 by default.
 
 Paste your notes, choose the number of cards (1 to 50, default 5), and select **Generate cards**. For each card, type an answer and select **Submit**. You see the grade and feedback, then select **Next**. At the end, you see your final score.
 
