@@ -1,6 +1,6 @@
-# Flashcards
+# Flashcards Generator
 
-A small quiz tool with a web app and a command line app. You give it plain text notes. It asks Google Gemini to turn the notes into flashcards, then it quizzes you. Gemini also grades your answers and gives short feedback.
+A small quiz tool with a web app and a command line app. You give it plain text notes. It asks Google Gemini to turn the notes into flashcards, then it quizzes you. Gemini also grades your answers and gives short feedback. I built it to learn how to build full-stack AI apps: calling an LLM API, getting structured output, and serving it through a web backend.
 
 ## Features
 
