@@ -22,6 +22,7 @@ function renderCard() {
     question.textContent = `All done. Final score: ${score}/${cards.length}`;
     answerArea.hidden = true;
     feedback.textContent = "";
+    feedback.className = "";
     next.hidden = true;
     return;
   }

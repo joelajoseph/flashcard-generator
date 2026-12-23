@@ -7,31 +7,43 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <h1>Flashcards</h1>
+  <main class="shell">
+    <header class="masthead">
+      <h1>Flashcards</h1>
+      <p class="lede">Turn your notes into a short quiz. Write an answer, get graded, keep score.</p>
+    </header>
 
-  <label for="notes">Notes</label>
-  <textarea id="notes" placeholder="Paste your notes here"></textarea>
+    <section class="panel" aria-label="New quiz">
+      <div class="field">
+        <label for="notes">Notes</label>
+        <textarea id="notes" placeholder="Paste your notes here"></textarea>
+      </div>
 
-  <label for="num">Number of cards (1–50)</label>
-  <input id="num" type="number" min="1" max="50" value="5">
+      <div class="controls">
+        <div class="field field-count">
+          <label for="num">Number of cards (1–50)</label>
+          <input id="num" type="number" min="1" max="50" value="5">
+        </div>
+        <button type="button" class="primary" onclick="generate()">Generate cards</button>
+      </div>
 
-  <button type="button" onclick="generate()">Generate cards</button>
+      <p id="error" role="alert"></p>
+    </section>
 
-  <p id="error"></p>
+    <section id="quiz" class="panel quiz" hidden>
+      <p id="progress"></p>
+      <p id="question"></p>
 
-  <section id="quiz" hidden>
-    <p id="progress"></p>
-    <p id="question"></p>
+      <div id="answerArea" class="field">
+        <label for="answer">Your answer</label>
+        <textarea id="answer" placeholder="Type your answer here"></textarea>
+        <button type="button" id="submit" class="primary" onclick="submitAnswer()">Submit</button>
+      </div>
 
-    <div id="answerArea">
-      <label for="answer">Your answer</label>
-      <textarea id="answer" placeholder="Type your answer here"></textarea>
-      <button type="button" id="submit" onclick="submitAnswer()">Submit</button>
-    </div>
-
-    <p id="feedback"></p>
-    <button type="button" id="next" onclick="nextCard()" hidden>Next</button>
-  </section>
+      <p id="feedback"></p>
+      <button type="button" id="next" class="primary" onclick="nextCard()" hidden>Next</button>
+    </section>
+  </main>
 
   <script src="/static/app.js"></script>
 </body>
